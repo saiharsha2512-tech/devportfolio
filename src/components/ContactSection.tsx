@@ -16,6 +16,8 @@ interface ContactSectionProps {
   onOpenResume: () => void;
 }
 
+const CONTACT_EMAIL = 'saiharsha2512@gmail.com';
+
 const INITIAL_FORM: InquiryInput = {
   name: '',
   email: '',
@@ -50,41 +52,80 @@ export function ContactSection({
   const [form, setForm] = useState<InquiryInput>(INITIAL_FORM);
   const [errors, setErrors] = useState<InquiryValidationErrors>({});
   const [justSubmitted, setJustSubmitted] = useState(false);
+  const [submissionError, setSubmissionError] = useState('');
+  const [isSubmitting, setIsSubmitting] = useState(false);
   const [copied, setCopied] = useState(false);
 
-  const handleSubmit = (event: FormEvent) => {
+  const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     const validationErrors = validateInquiry(form);
     setErrors(validationErrors);
 
     if (hasValidationErrors(validationErrors)) {
       setJustSubmitted(false);
+      setSubmissionError('');
       return;
     }
 
-    const record: SavedInquiry = {
-      id: `inq-${Date.now()}`,
-      submittedAt: new Date().toLocaleDateString('en-US', {
-        month: 'short',
-        day: 'numeric',
-        year: 'numeric',
-      }),
-      name: form.name.trim(),
-      email: form.email.trim(),
-      scope: form.scope,
-      budget: form.budget,
-      message: form.message.trim(),
-    };
+    setIsSubmitting(true);
+    setJustSubmitted(false);
+    setSubmissionError('');
 
-    onSaveInquiry(record);
-    setForm(INITIAL_FORM);
-    setErrors({});
-    setJustSubmitted(true);
+    try {
+      const response = await fetch(`https://formsubmit.co/ajax/${CONTACT_EMAIL}`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Accept: 'application/json',
+        },
+        body: JSON.stringify({
+          name: form.name.trim(),
+          email: form.email.trim(),
+          topic: form.scope,
+          timeline: form.budget,
+          message: form.message.trim(),
+          _subject: `New portfolio inquiry from ${form.name.trim()}`,
+          _template: 'table',
+        }),
+      });
+
+      const result = await response.json().catch(() => ({}));
+      if (!response.ok || result.success === false || result.success === 'false') {
+        throw new Error(result.message || 'The email service could not accept your message. Please try again.');
+      }
+
+      const record: SavedInquiry = {
+        id: `inq-${Date.now()}`,
+        submittedAt: new Date().toLocaleDateString('en-US', {
+          month: 'short',
+          day: 'numeric',
+          year: 'numeric',
+        }),
+        name: form.name.trim(),
+        email: form.email.trim(),
+        scope: form.scope,
+        budget: form.budget,
+        message: form.message.trim(),
+      };
+
+      onSaveInquiry(record);
+      setForm(INITIAL_FORM);
+      setErrors({});
+      setJustSubmitted(true);
+    } catch (error) {
+      setSubmissionError(
+        error instanceof Error
+          ? error.message
+          : 'Unable to send your message right now. Please try again or email me directly.',
+      );
+    } finally {
+      setIsSubmitting(false);
+    }
   };
 
   const handleCopyEmail = async () => {
     try {
-      await navigator.clipboard.writeText(profile.email);
+      await navigator.clipboard.writeText(CONTACT_EMAIL);
       setCopied(true);
       window.setTimeout(() => setCopied(false), 2200);
     } catch {
@@ -110,7 +151,7 @@ export function ContactSection({
             </p>
 
             <div className="mt-8 space-y-5 border-t border-[var(--border-subtle)] pt-6 text-sm">
-              {profile.email && (
+              {CONTACT_EMAIL && (
                 <div>
                   <p className="text-xs text-[var(--ink-muted)]">Direct email</p>
                   <button
@@ -125,7 +166,7 @@ export function ContactSection({
                       </>
                     ) : (
                       <>
-                        {profile.email}
+                        {CONTACT_EMAIL}
                         <Copy className="h-3.5 w-3.5 text-[var(--ink-muted)]" aria-hidden="true" />
                       </>
                     )}
@@ -217,9 +258,21 @@ export function ContactSection({
                 role="status"
                 className="mb-6 rounded-lg border border-[var(--border-strong)] bg-[var(--accent-soft)] px-4 py-3 text-sm text-[var(--ink-primary)]"
               >
-                <p className="font-semibold">Inquiry saved locally.</p>
+                <p className="font-semibold">Message sent successfully!</p>
                 <p className="mt-0.5 text-xs text-[var(--ink-secondary)]">
-                  Connect your preferred email endpoint when deploying this template to receive submissions in your inbox.
+                  Your message has been submitted and an email notification has been requested for CONTACT_EMAIL.
+                </p>
+              </div>
+            )}
+
+            {submissionError && (
+              <div
+                role="alert"
+                className="mb-6 rounded-lg border border-[var(--danger-ink)]/30 bg-[var(--bg-canvas)] px-4 py-3 text-sm text-[var(--danger-ink)]"
+              >
+                {submissionError}
+                <p className="mt-1 text-xs text-[var(--ink-muted)]">
+                  You can also email me directly at {CONTACT_EMAIL}.
                 </p>
               </div>
             )}
@@ -354,13 +407,14 @@ export function ContactSection({
 
             <div className="mt-6 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
               <p className="text-xs text-[var(--ink-muted)]">
-                Message is saved locally in your browser. Use LinkedIn or GitHub for direct outreach.
+                Your message will be sent to {CONTACT_EMAIL}.
               </p>
               <button
                 type="submit"
-                className="inline-flex min-h-[44px] cursor-pointer items-center justify-center gap-2 rounded-lg bg-[var(--accent)] px-5 py-2.5 text-sm font-medium text-[var(--accent-ink)] transition-colors duration-150 hover:bg-[var(--accent-hover)] whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent)]"
+                disabled={isSubmitting}
+                className="inline-flex min-h-[44px] cursor-pointer items-center justify-center gap-2 rounded-lg bg-[var(--accent)] px-5 py-2.5 text-sm font-medium text-[var(--accent-ink)] transition-colors duration-150 hover:bg-[var(--accent-hover)] whitespace-nowrap shrink-0 disabled:cursor-not-allowed disabled:opacity-60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent)]"
               >
-                Save Message
+                {isSubmitting ? 'Sending…' : 'Send Message'}
                 <Send className="h-4 w-4" aria-hidden="true" />
               </button>
             </div>
