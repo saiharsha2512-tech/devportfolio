@@ -260,7 +260,7 @@ export function ContactSection({
               >
                 <p className="font-semibold">Message sent successfully!</p>
                 <p className="mt-0.5 text-xs text-[var(--ink-secondary)]">
-                  Your message has been submitted and an email notification has been requested for CONTACT_EMAIL.
+                  Your message has been submitted and an email notification has been requested for {CONTACT_EMAIL}.
                 </p>
               </div>
             )}
