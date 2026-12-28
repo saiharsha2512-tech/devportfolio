@@ -28,7 +28,7 @@ export const DEFAULT_PROFILE: ProfileData = {
   lead: 'Second-year B.Tech Computer Science and Engineering student specializing in Software Product Engineering through Kalvium, with a strong foundation in Java, DSA, Python, and full-stack web & mobile applications.',
   location: 'Kalasalingam University, Tamil Nadu',
   availability: 'Seeking a paid Software Engineering internship',
-  email: '',
+  email: 'saiharsha2512@gmail.com',
   githubUrl: 'https://github.com/saiharsha2512-tech',
   linkedinUrl: 'https://www.linkedin.com/in/sai-harsha-046051380/',
   twitterUrl: '',
